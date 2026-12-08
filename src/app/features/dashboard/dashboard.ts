@@ -9,6 +9,17 @@ import { DeckFormModal } from './deck-form-modal';
 
 type Tab = 'mine' | 'public';
 
+const TAB_KEY = 'dashboard.tab';
+
+/** Last active tab, kept per browser tab so returning from study restores it. */
+function restoreTab(): Tab {
+  try {
+    return sessionStorage.getItem(TAB_KEY) === 'public' ? 'public' : 'mine';
+  } catch {
+    return 'mine';
+  }
+}
+
 @Component({
   selector: 'app-dashboard',
   imports: [DatePipe, RouterLink, DeckFormModal],
@@ -19,7 +30,7 @@ export class Dashboard {
   private readonly deckService = inject(DeckService);
   private readonly router = inject(Router);
 
-  protected readonly tab = signal<Tab>('mine');
+  protected readonly tab = signal<Tab>(restoreTab());
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
 
@@ -68,6 +79,11 @@ export class Dashboard {
 
   protected setTab(tab: Tab): void {
     this.tab.set(tab);
+    try {
+      sessionStorage.setItem(TAB_KEY, tab);
+    } catch {
+      // sessionStorage unavailable (private mode etc.) — tab just won't persist
+    }
   }
 
   protected openDeck(deckId: number): void {
