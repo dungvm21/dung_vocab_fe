@@ -49,4 +49,25 @@ describe('DeckService', () => {
 
     expect(done).toBe(true);
   });
+
+  it('getFavoriteDecks flattens the Spring Page into its content', () => {
+    const decks = [{ id: 5, favorited: true }] as unknown as Deck[];
+    let result: Deck[] | undefined;
+
+    service.getFavoriteDecks().subscribe((d) => (result = d));
+    http.expectOne('/api/decks/favorites?size=100').flush({ content: decks, totalElements: 1 });
+
+    expect(result).toEqual(decks);
+  });
+
+  it('toggleFavorite POSTs and returns the state after the toggle', () => {
+    let result: { deckId: number; favorited: boolean } | undefined;
+
+    service.toggleFavorite(42).subscribe((r) => (result = r));
+    http
+      .expectOne({ method: 'POST', url: '/api/decks/42/favorite' })
+      .flush({ deckId: 42, favorited: true });
+
+    expect(result).toEqual({ deckId: 42, favorited: true });
+  });
 });

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { Deck, DeckRequest, Page } from '../models/deck.model';
+import { Deck, DeckRequest, FavoriteToggleResponse, Page } from '../models/deck.model';
 
 @Injectable({ providedIn: 'root' })
 export class DeckService {
@@ -25,6 +25,21 @@ export class DeckService {
     return this.http
       .get<Page<Deck>>(`${this.baseUrl}/search`, { params })
       .pipe(map((page) => page.content));
+  }
+
+  /** Decks favorited by the authenticated user, most recently favorited first. */
+  getFavoriteDecks(): Observable<Deck[]> {
+    return this.http
+      .get<Page<Deck>>(`${this.baseUrl}/favorites`, { params: { size: '100' } })
+      .pipe(map((page) => page.content));
+  }
+
+  /** Flips the favorite state and returns the state after the toggle. */
+  toggleFavorite(deckId: number): Observable<FavoriteToggleResponse> {
+    return this.http.post<FavoriteToggleResponse>(
+      `${this.baseUrl}/${deckId}/favorite`,
+      {},
+    );
   }
 
   getDeck(id: number): Observable<Deck> {

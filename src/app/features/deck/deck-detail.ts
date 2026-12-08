@@ -30,7 +30,7 @@ export class DeckDetail implements OnInit {
   private readonly deckService = inject(DeckService);
   private readonly cardService = inject(CardService);
   private readonly reviewService = inject(ReviewService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   /** Route param, bound via withComponentInputBinding. */
@@ -76,6 +76,8 @@ export class DeckDetail implements OnInit {
   protected readonly isOwner = computed(
     () => this.deck()?.creatorId === this.auth.currentUser()?.id,
   );
+
+  protected readonly togglingFavorite = signal(false);
 
   protected readonly isEmpty = computed(
     () => !this.loading() && this.error() === null && this.cards().length === 0,
@@ -191,6 +193,36 @@ export class DeckDetail implements OnInit {
    */
   protected openDeleteModal(): void {
     this.deleteModalOpen.set(true);
+  }
+
+  /**
+   * Heart next to the deck title. State is applied from the toggle response
+   * (never optimistic). A 404 means the deck was deleted/unpublished while
+   * viewing — show the not-found view.
+   */
+  protected toggleFavorite(): void {
+    const current = this.deck();
+    if (!current || this.togglingFavorite()) return;
+
+    this.togglingFavorite.set(true);
+    this.deckService.toggleFavorite(current.id).subscribe({
+      next: ({ favorited }) => {
+        this.togglingFavorite.set(false);
+        this.deck.update((d) => (d ? { ...d, favorited } : d));
+        this.pushNotice(
+          favorited ? 'Đã thêm vào yêu thích.' : 'Đã bỏ yêu thích.',
+          favorited ? 'success' : 'danger',
+        );
+      },
+      error: (err: ApiError) => {
+        this.togglingFavorite.set(false);
+        if (err.status === 404) {
+          this.notFound.set(true);
+        } else {
+          this.pushNotice(err.message, 'danger');
+        }
+      },
+    });
   }
 
   /** Runs after the user typed "Xoá" in the ConfirmModal. */
