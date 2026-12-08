@@ -75,7 +75,7 @@ export class Study implements OnInit {
    * finished) asks for confirmation — submitted answers are already persisted
    * per-click, so only the current question sequence is at stake.
    */
-  protected exitStudy(): void {
+  protected exitStudy(target: 'deck' | 'dashboard'): void {
     if (this.tab() === 'quiz' && this.answered() && !this.quizFinished()) {
       const ok = confirm(
         'Bạn đang giữa bài trắc nghiệm. Các câu đã trả lời đều đã được ghi nhận, ' +
@@ -83,7 +83,9 @@ export class Study implements OnInit {
       );
       if (!ok) return;
     }
-    void this.router.navigate(['/decks', this.deckId()]);
+    void this.router.navigate(
+      target === 'dashboard' ? ['/dashboard'] : ['/decks', this.deckId()],
+    );
   }
 
   // ── Flip mode ──────────────────────────────────────────────────────
