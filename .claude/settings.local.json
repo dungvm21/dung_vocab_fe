@@ -87,7 +87,10 @@
       "Bash(brctl download \"/Users/vomanh.dung/Documents/Coding/quizlet_fake project/quizlet_fe/node_modules\" 2>&1; echo EXIT:$?; sleep 45; find \"/Users/vomanh.dung/Documents/Coding/quizlet_fake project\" -flags +dataless 2>/dev/null | wc -l)",
       "Bash('F=/Users/vomanh.dung/Documents/Coding/quizlet_fake project/quizlet_fe/node_modules/caniuse-lite/data/features/link-rel-prerender.js')",
       "Bash(echo EXIT:$?)",
-      "Bash(find \"/Users/vomanh.dung/Documents/Coding/quizlet_fake project\" -flags +dataless -print0 2>/dev/null | xargs -0 -n 50 cat 2>/dev/null; echo \"CAT DONE EXIT:$?\"; find \"/Users/vomanh.dung/Documents/Coding/quizlet_fake project\" -flags +dataless 2>/dev/null | wc -l)"
+      "Bash(find \"/Users/vomanh.dung/Documents/Coding/quizlet_fake project\" -flags +dataless -print0 2>/dev/null | xargs -0 -n 50 cat 2>/dev/null; echo \"CAT DONE EXIT:$?\"; find \"/Users/vomanh.dung/Documents/Coding/quizlet_fake project\" -flags +dataless 2>/dev/null | wc -l)",
+      "Bash(cd \"/Users/vomanh.dung/dev/quizlet_fake project/quizlet_fe\" && npx ng test 2>&1 | tail -30)",
+      "Bash(cd \"/Users/vomanh.dung/dev/quizlet_fake project/quizlet_fe\" && npx ng build 2>&1 | tail -8)",
+      "Bash(cd \"/Users/vomanh.dung/dev/quizlet_fake project/quizlet_fe\" && npx ng test 2>&1 | tail -5)"
     ]
   }
 }

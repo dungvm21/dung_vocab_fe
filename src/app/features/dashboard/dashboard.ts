@@ -4,17 +4,21 @@ import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { Deck, DeckRequest } from '../../core/models/deck.model';
+import { ApiError } from '../../core/interceptors/auth.interceptor';
+import { AuthService } from '../../core/services/auth.service';
 import { DeckService } from '../../core/services/deck.service';
 import { DeckFormModal } from './deck-form-modal';
 
-type Tab = 'mine' | 'public';
+type Tab = 'mine' | 'public' | 'favorites';
 
 const TAB_KEY = 'dashboard.tab';
 
 /** Last active tab, kept per browser tab so returning from study restores it. */
-function restoreTab(): Tab {
+function restoreTab(isLoggedIn: boolean): Tab {
   try {
-    return sessionStorage.getItem(TAB_KEY) === 'public' ? 'public' : 'mine';
+    const stored = sessionStorage.getItem(TAB_KEY);
+    if (stored === 'favorites' && !isLoggedIn) return 'mine';
+    return stored === 'public' || stored === 'favorites' ? stored : 'mine';
   } catch {
     return 'mine';
   }
@@ -29,21 +33,27 @@ function restoreTab(): Tab {
 export class Dashboard {
   private readonly deckService = inject(DeckService);
   private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
 
-  protected readonly tab = signal<Tab>(restoreTab());
+  protected readonly tab = signal<Tab>(restoreTab(this.auth.isLoggedIn()));
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
 
   protected readonly myDecks = signal<Deck[]>([]);
   protected readonly publicDecks = signal<Deck[]>([]);
+  protected readonly favoriteDecks = signal<Deck[]>([]);
   protected readonly search = signal('');
 
-  /** My decks are filtered client-side; public decks are filtered server-side (see effect below). */
+  /** Decks with a favorite toggle in flight — the heart is disabled for them. */
+  protected readonly togglingFavoriteIds = signal<Set<number>>(new Set());
+
+  /** My/favorites decks are filtered client-side; public decks are filtered server-side (see effect below). */
   protected readonly visibleDecks = computed(() => {
     if (this.tab() === 'public') return this.publicDecks();
+    const decks = this.tab() === 'favorites' ? this.favoriteDecks() : this.myDecks();
     const query = this.search().trim().toLowerCase();
-    if (!query) return this.myDecks();
-    return this.myDecks().filter(
+    if (!query) return decks;
+    return decks.filter(
       (deck) =>
         deck.title.toLowerCase().includes(query) ||
         (deck.category ?? '').toLowerCase().includes(query),
@@ -79,6 +89,8 @@ export class Dashboard {
 
   protected setTab(tab: Tab): void {
     this.tab.set(tab);
+    // Refetch so hearts toggled on other tabs show up in real time.
+    if (tab === 'favorites' && this.auth.isLoggedIn()) this.loadFavorites();
     try {
       sessionStorage.setItem(TAB_KEY, tab);
     } catch {
@@ -128,6 +140,60 @@ export class Dashboard {
     });
   }
 
+  /**
+   * Heart click on a deck card. The heart is driven by the toggle response
+   * (never optimistic) and the change is mirrored into every loaded list.
+   * A 404 means the deck was deleted/unpublished while viewing — drop it.
+   */
+  protected toggleFavorite(deck: Deck, event: MouseEvent): void {
+    event.stopPropagation();
+    if (this.togglingFavoriteIds().has(deck.id)) return;
+
+    this.togglingFavoriteIds.update((ids) => new Set(ids).add(deck.id));
+    this.deckService.toggleFavorite(deck.id).subscribe({
+      next: ({ deckId, favorited }) => {
+        this.togglingFavoriteIds.update((ids) => {
+          const next = new Set(ids);
+          next.delete(deckId);
+          return next;
+        });
+        this.applyFavorite(deckId, favorited);
+      },
+      error: (err: ApiError) => {
+        this.togglingFavoriteIds.update((ids) => {
+          const next = new Set(ids);
+          next.delete(deck.id);
+          return next;
+        });
+        if (err.status === 404) {
+          this.removeDeckEverywhere(deck.id);
+          this.error.set('Bộ thẻ không còn tồn tại hoặc đã bị xoá.');
+        } else {
+          this.error.set(err.message);
+        }
+      },
+    });
+  }
+
+  private applyFavorite(deckId: number, favorited: boolean): void {
+    const patch = (decks: Deck[]) =>
+      decks.map((d) => (d.id === deckId ? { ...d, favorited } : d));
+    this.myDecks.update(patch);
+    this.publicDecks.update(patch);
+    if (favorited) {
+      this.favoriteDecks.update(patch);
+    } else {
+      this.favoriteDecks.update((decks) => decks.filter((d) => d.id !== deckId));
+    }
+  }
+
+  private removeDeckEverywhere(deckId: number): void {
+    const drop = (decks: Deck[]) => decks.filter((d) => d.id !== deckId);
+    this.myDecks.update(drop);
+    this.publicDecks.update(drop);
+    this.favoriteDecks.update(drop);
+  }
+
   private loadDecks(): void {
     this.loading.set(true);
     this.error.set(null);
@@ -143,6 +209,16 @@ export class Dashboard {
     this.deckService.searchPublicDecks().subscribe({
       next: (decks) => this.publicDecks.set(decks),
       error: (err: Error) => this.error.set(err.message),
+    });
+
+    // Eager load so the favorites tab is ready on first click.
+    if (this.auth.isLoggedIn()) this.loadFavorites();
+  }
+
+  private loadFavorites(): void {
+    this.deckService.getFavoriteDecks().subscribe({
+      next: (decks) => this.favoriteDecks.set(decks),
+      error: () => undefined, // failure must not block the other tabs
     });
   }
 }

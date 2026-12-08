@@ -9,6 +9,14 @@ export interface Deck {
   creatorId: number;
   creatorUsername: string;
   createdAt: string;
+  /** Only present for authenticated callers — the backend omits it for anonymous. */
+  favorited?: boolean;
+}
+
+/** Response of POST /api/decks/{id}/favorite. */
+export interface FavoriteToggleResponse {
+  deckId: number;
+  favorited: boolean;
 }
 
 export interface DeckRequest {
