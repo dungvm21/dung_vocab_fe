@@ -34,10 +34,15 @@ export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<unknown>, ne
 
   return next(request).pipe(
     catchError((error: unknown) => {
-      if (
+      // This backend answers 403 (not 401) for an expired/invalid bearer token,
+      // so 403 on an authenticated request is also a refresh trigger. Anonymous
+      // requests (no token attached) never refresh.
+      const authFailure =
         error instanceof HttpErrorResponse &&
-        error.status === 401 &&
-        !req.url.includes('/api/auth/') && // login/refresh 401s are terminal, not refreshable
+        (error.status === 401 || (error.status === 403 && token !== null));
+      if (
+        authFailure &&
+        !req.url.includes('/api/auth/') && // login/refresh failures are terminal, not refreshable
         auth.refreshToken()
       ) {
         return handleSessionExpired(req, next, auth);
@@ -61,16 +66,19 @@ function handleSessionExpired(
   );
 
   return refreshRequest$.pipe(
-    // refresh() already stored the new pair — read the fresh token and replay once.
-    switchMap(() =>
-      next(req.clone({ setHeaders: { Authorization: `Bearer ${auth.token()}` } })),
-    ),
     catchError((error: unknown) => {
-      // Refresh failed (expired/revoked token) — session is unrecoverable.
+      // Refresh itself failed (expired/revoked refresh token) — session is unrecoverable.
       auth.logout();
       inject(Router).navigate(['/login']);
       return throwError(() => toApiError(error, true));
     }),
+    // refresh() already stored the new pair — read the fresh token and replay once.
+    switchMap(() =>
+      next(req.clone({ setHeaders: { Authorization: `Bearer ${auth.token()}` } })),
+    ),
+    // The replayed request can still be rejected (e.g. a genuine 403 for a
+    // forbidden action). Surface it — do NOT logout on replay failures.
+    catchError((error: unknown) => throwError(() => toApiError(error))),
   );
 }
 
