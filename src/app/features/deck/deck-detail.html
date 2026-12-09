@@ -62,7 +62,29 @@
         </p>
       </div>
 
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
+        @if (canFork()) {
+          <button
+            type="button"
+            (click)="forkDeck()"
+            [disabled]="forking()"
+            class="flex items-center gap-1.5 rounded-control border border-edge bg-surface px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              class="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="9" y="9" width="13" height="13" rx="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            {{ forking() ? 'Đang lưu…' : 'Lưu bản sao' }}
+          </button>
+        }
         @if (isOwner()) {
           <button
             type="button"

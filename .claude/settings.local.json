@@ -104,7 +104,8 @@
       "Bash(cd \"/Users/vomanh.dung/dev/quizlet_fake project/quizlet_fe\" && npx ng build --configuration development 2>&1 | grep -E \"ERROR|WARNING|error|complete\" | head -10)",
       "Bash(cd \"/Users/vomanh.dung/dev/quizlet_fake project/quizlet_fe\" && npm test 2>&1 | tail -6)",
       "Bash(cd \"/Users/vomanh.dung/dev/quizlet_fake project/quizlet_fe\" && python3 - <<'EOF'\nimport glob, re\nchanged = 0\nfor f in glob.glob\\('src/app/**/*.html', recursive=True\\):\n    s = open\\(f\\).read\\(\\)\n    orig = s\n    s = s.replace\\('hover:text-white', 'hover:text-ink'\\)\n\n    def fix\\(m\\):\n        frag = m.group\\(0\\)\n        # keep white text on colored fills \\(buttons, flip back, logo, active tabs\\)\n        if any\\(k in frag for k in \\('bg-brand', 'bg-red-600', 'from-brand', 'bg-fuchsia'\\)\\):\n            return frag\n        return frag.replace\\('text-white', 'text-ink'\\)\n\n    s = re.sub\\(r'class=\"[^\"]*\"', fix, s\\)\n    s = re.sub\\(r\"'[^']*text-white[^']*'\", lambda m: m.group\\(0\\), s\\)  # leave bindings alone\n    if s != orig:\n        open\\(f, 'w'\\).write\\(s\\)\n        changed += 1\n        print\\(f\\)\nprint\\(changed, 'files changed'\\)\nEOF)",
-      "Bash(cd \"/Users/vomanh.dung/dev/quizlet_fake project/quizlet_fe\" && npx ng build --configuration development 2>&1 | grep -E \"ERROR|error|✘|complete\" | head -10 && npm test 2>&1 | tail -4)"
+      "Bash(cd \"/Users/vomanh.dung/dev/quizlet_fake project/quizlet_fe\" && npx ng build --configuration development 2>&1 | grep -E \"ERROR|error|✘|complete\" | head -10 && npm test 2>&1 | tail -4)",
+      "Bash(cd \"/Users/vomanh.dung/dev/quizlet_fake project/quizlet_fe\" && npx ng build --configuration development 2>&1 | grep -E \"ERROR|✘|complete\" | head -5 && npm test 2>&1 | tail -4)"
     ]
   }
 }

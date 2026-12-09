@@ -50,6 +50,15 @@ export class DeckService {
     return this.http.post<Deck>(this.baseUrl, payload);
   }
 
+  /**
+   * Forks any viewable deck (public or own) into a new PRIVATE deck owned by
+   * the caller — title/description/category and all cards are copied, the
+   * source is untouched. The copy is an ordinary deck afterwards.
+   */
+  forkDeck(id: number): Observable<Deck> {
+    return this.http.post<Deck>(`${this.baseUrl}/${id}/fork`, {});
+  }
+
   updateDeck(id: number, payload: DeckRequest): Observable<Deck> {
     return this.http.put<Deck>(`${this.baseUrl}/${id}`, payload);
   }
