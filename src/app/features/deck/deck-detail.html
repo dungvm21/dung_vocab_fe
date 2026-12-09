@@ -198,18 +198,19 @@
         </p>
       </div>
     } @else {
-      <div class="mt-6 flex items-center justify-between gap-3">
-        <button
-          type="button"
-          (click)="toggleDefinitions()"
-          [attr.aria-pressed]="definitionsHidden()"
-          class="flex items-center gap-2 rounded-control border px-4 py-2 text-sm font-semibold transition active:scale-[0.98]"
-          [class]="
-            definitionsHidden()
-              ? 'border-brand-500/40 bg-brand-500/15 text-brand-300'
-              : 'border-edge bg-surface text-slate-200 hover:bg-surface-2'
-          "
-        >
+      <div class="mt-6 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            (click)="toggleDefinitions()"
+            [attr.aria-pressed]="definitionsHidden()"
+            class="flex items-center gap-2 rounded-control border px-4 py-2 text-sm font-semibold transition active:scale-[0.98]"
+            [class]="
+              definitionsHidden()
+                ? 'border-brand-500/40 bg-brand-500/15 text-brand-300'
+                : 'border-edge bg-surface text-slate-200 hover:bg-surface-2'
+            "
+          >
           @if (definitionsHidden()) {
             <svg
               viewBox="0 0 24 24"
@@ -242,15 +243,131 @@
             Ẩn định nghĩa
           }
         </button>
-        @if (definitionsHidden()) {
-          <p class="text-xs text-slate-500">
-            {{ (cards().length - revealedIds().size) }} định nghĩa đang ẩn
-          </p>
-        }
+
+          @if (pron.supported() && pron.anyEnglishAvailable()) {
+            @if (listeningAll()) {
+              <button
+                type="button"
+                (click)="stopListenAll()"
+                class="flex items-center gap-2 rounded-control border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-semibold text-red-300 transition active:scale-[0.98]"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  class="h-4 w-4"
+                  fill="currentColor"
+                >
+                  <rect x="6" y="6" width="12" height="12" rx="2" />
+                </svg>
+                Dừng
+              </button>
+            } @else {
+              <button
+                type="button"
+                (click)="startListenAll()"
+                [disabled]="cards().length === 0"
+                class="flex items-center gap-2 rounded-control border border-edge bg-surface px-4 py-2 text-sm font-semibold text-slate-200 transition hover:bg-surface-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  class="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </svg>
+                Nghe tất cả
+              </button>
+            }
+          }
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          @if (definitionsHidden()) {
+            <p class="text-xs text-slate-500">
+              {{ cards().length - revealedIds().size }} định nghĩa đang ẩn
+            </p>
+          }
+
+          <div
+            class="inline-flex rounded-control border border-edge bg-surface p-0.5"
+            role="group"
+            aria-label="Giọng đọc"
+          >
+            <button
+              type="button"
+              (click)="pron.accent.set('US')"
+              [attr.aria-pressed]="pron.accent() === 'US'"
+              class="rounded-lg px-2.5 py-1 text-xs font-bold transition"
+              [class]="
+                pron.accent() === 'US'
+                  ? 'bg-brand-600 text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              "
+            >
+              US
+            </button>
+            <button
+              type="button"
+              (click)="pron.accent.set('UK')"
+              [attr.aria-pressed]="pron.accent() === 'UK'"
+              class="rounded-lg px-2.5 py-1 text-xs font-bold transition"
+              [class]="
+                pron.accent() === 'UK'
+                  ? 'bg-brand-600 text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              "
+            >
+              UK
+            </button>
+          </div>
+
+          <div
+            class="inline-flex rounded-control border border-edge bg-surface p-0.5"
+            role="group"
+            aria-label="Tốc độ đọc"
+          >
+            <button
+              type="button"
+              (click)="pron.rate.set(0.75)"
+              [attr.aria-pressed]="pron.rate() === 0.75"
+              class="rounded-lg px-2.5 py-1 text-xs font-bold transition"
+              [class]="
+                pron.rate() === 0.75
+                  ? 'bg-brand-600 text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              "
+            >
+              0.75x
+            </button>
+            <button
+              type="button"
+              (click)="pron.rate.set(1)"
+              [attr.aria-pressed]="pron.rate() === 1"
+              class="rounded-lg px-2.5 py-1 text-xs font-bold transition"
+              [class]="
+                pron.rate() === 1
+                  ? 'bg-brand-600 text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              "
+            >
+              1.0x
+            </button>
+          </div>
+        </div>
       </div>
       <ul class="mt-3 space-y-3">
-        @for (card of cards(); track card.id) {
-          <li class="rounded-2xl border border-edge bg-surface p-4 shadow-sm">
+        @for (card of cards(); track card.id; let i = $index) {
+          <li
+            #cardEl
+            class="rounded-2xl border border-edge bg-surface p-4 shadow-sm transition-all duration-200"
+            [class.border-brand-500/60]="listeningIndex() === i"
+            [class.shadow-lg]="listeningIndex() === i"
+          >
             @if (editingCardId() === card.id) {
               <form [formGroup]="editForm" (ngSubmit)="updateCard(card.id)" novalidate>
                 <div class="grid gap-3 sm:grid-cols-3">
@@ -299,7 +416,7 @@
                       <span class="flex items-center gap-1">
                         <button
                           type="button"
-                          (click)="pron.speak(card.term, 'US')"
+                          (click)="speakTerm(card.term, 'US')"
                           [disabled]="!pron.usAvailable()"
                           class="flex items-center gap-0.5 rounded-control border px-1.5 py-0.5 text-[10px] font-bold tracking-wide transition disabled:cursor-not-allowed disabled:opacity-40"
                           [class.border-brand-500/40]="pron.speaking()?.text === card.term && pron.speaking()?.accent === 'US'"
@@ -327,7 +444,7 @@
                         </button>
                         <button
                           type="button"
-                          (click)="pron.speak(card.term, 'UK')"
+                          (click)="speakTerm(card.term, 'UK')"
                           [disabled]="!pron.ukAvailable()"
                           class="flex items-center gap-0.5 rounded-control border px-1.5 py-0.5 text-[10px] font-bold tracking-wide transition disabled:cursor-not-allowed disabled:opacity-40"
                           [class.border-brand-500/40]="pron.speaking()?.text === card.term && pron.speaking()?.accent === 'UK'"
@@ -353,7 +470,65 @@
                           </svg>
                           UK
                         </button>
+                        @if (pron.recognitionSupported()) {
+                          <button
+                            type="button"
+                            (click)="checkPronunciation(card.id, card.term)"
+                            class="flex items-center gap-0.5 rounded-control border px-1.5 py-0.5 text-[10px] font-bold tracking-wide transition"
+                            [class]="
+                              check()?.cardId === card.id && check()?.status === 'listening'
+                                ? 'border-red-500/40 bg-red-500/10 text-red-300'
+                                : 'border-edge bg-transparent text-slate-400 hover:bg-surface-2'
+                            "
+                            [attr.aria-label]="'Tập phát âm ' + card.term"
+                          >
+                            <svg
+                              viewBox="0 0 24 24"
+                              class="h-3 w-3"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            >
+                              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                              <path d="M12 19v4" />
+                            </svg>
+                          </button>
+                        }
                       </span>
+                    }
+                    @if (check()?.cardId === card.id) {
+                      @switch (check()!.status) {
+                        @case ('listening') {
+                          <span
+                            class="inline-flex animate-pulse items-center gap-1 text-[10px] font-bold text-red-300"
+                            aria-live="polite"
+                          >
+                            ● Đang nghe…
+                          </span>
+                        }
+                        @case ('done') {
+                          <span
+                            class="inline-flex items-center gap-1 text-[10px] font-bold"
+                            [class.text-emerald-600]="check()!.match"
+                            [class.text-amber-300]="!check()!.match"
+                            aria-live="polite"
+                          >
+                            @if (check()!.match) {
+                              ✓ Chuẩn!
+                            } @else {
+                              ✗ Nghe được: "{{ check()!.transcript || '?' }}"
+                            }
+                          </span>
+                        }
+                        @case ('error') {
+                          <span class="text-[10px] font-bold text-amber-300" aria-live="polite">
+                            Không nghe rõ — thử lại.
+                          </span>
+                        }
+                      }
                     }
                   </div>
                 </div>

@@ -1,4 +1,15 @@
-import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  viewChildren,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -10,15 +21,38 @@ import { CardService } from '../../core/services/card.service';
 import { DeckService } from '../../core/services/deck.service';
 import { ReviewService } from '../../core/services/review.service';
 import { ApiError } from '../../core/interceptors/auth.interceptor';
-import { PronunciationService } from '../../core/services/pronunciation.service';
+import {
+  Accent,
+  PronunciationService,
+  SpeechRecognitionLike,
+} from '../../core/services/pronunciation.service';
 import { ConfirmModal } from '../dashboard/confirm-modal';
 import { DeckFormModal } from '../dashboard/deck-form-modal';
 
 /** Transient toast pushed to the notice queue; auto-dismissed after 5s. */
 type Notice = { id: number; text: string; tone: 'success' | 'danger' };
 
+/** Per-card pronunciation practice attempt (mic → transcript comparison). */
+type PronCheck = {
+  cardId: number;
+  status: 'listening' | 'done' | 'error';
+  transcript?: string;
+  match?: boolean;
+};
+
 const NOTICE_TTL_MS = 5000;
 const MAX_NOTICES = 3;
+/** Natural pause between sequentially spoken terms (Listen All). */
+const LISTEN_ALL_PAUSE_MS = 1100;
+
+/** Loosens comparison: case, punctuation and extra whitespace are ignored. */
+function normalizeTerm(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 @Component({
   selector: 'app-deck-detail',
@@ -72,9 +106,135 @@ export class DeckDetail implements OnInit {
     inject(DestroyRef).onDestroy(() => {
       for (const timer of this.noticeTimers.values()) clearTimeout(timer);
       this.noticeTimers.clear();
-      // Kill any in-flight utterance so audio doesn't outlive the page.
+      // Kill in-flight audio / queues / mic so nothing outlives the page.
+      this.stopListenAll();
+      this.recognition?.abort();
       this.pron.stop();
     });
+
+    // Gently scroll the Listen-All highlight into view as the queue advances.
+    effect(() => {
+      const index = this.listeningIndex();
+      if (index < 0) return;
+      this.cardEls()[index]?.nativeElement.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    });
+  }
+
+  /* -----------------------------------------------------------------------
+   * Listening & pronunciation
+   * ----------------------------------------------------------------------- */
+
+  /** 0-based index of the term currently spoken by Listen All, -1 = idle. */
+  protected readonly listeningIndex = signal(-1);
+  protected readonly listeningAll = computed(() => this.listeningIndex() >= 0);
+  private listenSession = 0;
+  private listenTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly cardEls = viewChildren<ElementRef<HTMLElement>>('cardEl');
+
+  /** Per-card mic practice state (single attempt visible at a time). */
+  protected readonly check = signal<PronCheck | null>(null);
+  private recognition: SpeechRecognitionLike | null = null;
+
+  /** Plays a single term — also records the accent as the global choice. */
+  protected speakTerm(term: string, accent: Accent): void {
+    this.pron.accent.set(accent);
+    this.pron.speak(term, accent);
+  }
+
+  /**
+   * Sequentially speaks every term with the active accent + rate. A session
+   * token invalidates stale onend callbacks when the queue is stopped mid-way
+   * (Chrome fires onend after cancel()).
+   */
+  protected startListenAll(): void {
+    const terms = this.cards().map((c) => c.term);
+    if (this.listeningAll() || terms.length === 0) return;
+
+    const session = ++this.listenSession;
+    this.playAt(session, terms, 0);
+  }
+
+  protected stopListenAll(): void {
+    this.listenSession++; // invalidates in-flight onend/pause callbacks
+    if (this.listenTimer !== null) {
+      clearTimeout(this.listenTimer);
+      this.listenTimer = null;
+    }
+    this.pron.stop();
+    this.listeningIndex.set(-1);
+  }
+
+  private playAt(session: number, terms: string[], index: number): void {
+    if (session !== this.listenSession) return;
+    this.listeningIndex.set(index);
+    this.pron.speak(terms[index], this.pron.accent(), () => {
+      if (session !== this.listenSession) return;
+      if (index + 1 < terms.length) {
+        this.listenTimer = setTimeout(
+          () => this.playAt(session, terms, index + 1),
+          LISTEN_ALL_PAUSE_MS,
+        );
+      } else {
+        this.stopListenAll(); // natural completion — clean reset
+      }
+    });
+  }
+
+  /**
+   * Mic shadowing: listens once, compares the transcript against the term
+   * (case/punctuation-insensitive) and surfaces immediate feedback.
+   */
+  protected checkPronunciation(cardId: number, term: string): void {
+    if (!this.pron.recognitionSupported()) return;
+    this.recognition?.abort();
+
+    const rec = this.pron.createRecognition(
+      this.pron.accent() === 'UK' ? 'en-GB' : 'en-US',
+    );
+    if (!rec) return;
+    rec.interimResults = false;
+    rec.maxAlternatives = 3;
+    this.recognition = rec;
+    this.check.set({ cardId, status: 'listening' });
+
+    rec.onresult = (event) => {
+      const result = event.results[0];
+      const alternatives = Array.from({ length: result?.length ?? 0 }, (_, i) =>
+        (result?.[i]?.transcript ?? '').trim(),
+      ).filter((t) => t.length > 0);
+      const target = normalizeTerm(term);
+      const match = alternatives.some((t) => {
+        const said = normalizeTerm(t);
+        return said === target || said.includes(target);
+      });
+      this.check.set({
+        cardId,
+        status: 'done',
+        transcript: alternatives[0] ?? '',
+        match,
+      });
+    };
+    rec.onerror = () => {
+      if (this.check()?.cardId === cardId && this.check()?.status === 'listening') {
+        this.check.set({ cardId, status: 'error' });
+      }
+    };
+    rec.onend = () => {
+      // Ended without a result (silence) — surface an error state.
+      if (this.check()?.cardId === cardId && this.check()?.status === 'listening') {
+        this.check.set({ cardId, status: 'error' });
+      }
+    };
+
+    try {
+      rec.start();
+    } catch {
+      // start() throws if the mic is already in use — surface as error.
+      this.check.set({ cardId, status: 'error' });
+    }
   }
 
   protected readonly isOwner = computed(
