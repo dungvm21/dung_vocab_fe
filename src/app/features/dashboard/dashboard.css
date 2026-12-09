@@ -1,1 +1,29 @@
-/* Scoped styles intentionally minimal — layout handled by Tailwind utilities. */
+/* Card hover lift + heart pop animation (classes bound in dashboard.html). */
+
+.deck-card {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.deck-card:hover {
+  transform: translateY(-4px);
+}
+
+/* Plays whenever the heart flips to favorited — Angular re-applies the class. */
+.heart-pop svg {
+  animation: heart-pop 0.35s ease;
+}
+
+@keyframes heart-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}

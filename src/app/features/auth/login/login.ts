@@ -12,6 +12,7 @@ import { Router, RouterLink } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 import { ApiError } from '../../../core/interceptors/auth.interceptor';
 import { AuthService } from '../../../core/services/auth.service';
+import { ThemeService } from '../../../core/services/theme.service';
 
 /** Minimal shape of the Google Identity Services (GIS) script global. */
 declare global {
@@ -49,6 +50,7 @@ declare global {
 export class Login {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly themeService = inject(ThemeService);
   private readonly router = inject(Router);
 
   protected readonly submitting = signal(false);
@@ -97,7 +99,8 @@ export class Login {
       callback: (response) => this.handleGoogleCredential(response.credential),
     });
     gsi.renderButton(container, {
-      theme: 'outline',
+      // Match the Google button chrome to the current app theme.
+      theme: this.themeService.theme() === 'light' ? 'outline' : 'filled_black',
       size: 'large',
       text: 'continue_with',
       shape: 'pill',

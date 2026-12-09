@@ -1,16 +1,61 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens — the single place to retheme the app.
+ * Swap the --color-brand-* values to change the primary color everywhere.
+ */
 @theme {
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-200: #c7d2fe;
-  --color-brand-300: #a5b4fc;
-  --color-brand-400: #818cf8;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
-  --color-brand-800: #3730a3;
-  --color-brand-900: #312e81;
+  /* Primary: vivid violet scale (WCAG-safe on white at 600+). */
+  --color-brand-50: #f5f3ff;
+  --color-brand-100: #ede9fe;
+  --color-brand-200: #ddd6fe;
+  --color-brand-300: #c4b5fd;
+  --color-brand-400: #a78bfa;
+  --color-brand-500: #8b5cf6;
+  --color-brand-600: #7c3aed;
+  --color-brand-700: #6d28d9;
+  --color-brand-800: #5b21b6;
+  --color-brand-900: #4c1d95;
+
+  /* Dark navy canvas — Quizlet-style night atmosphere, never pitch black. */
+  --color-canvas: #0b1020;
+  /* Elevated surfaces, layered lighter than the canvas. */
+  --color-surface: #151b2e;
+  --color-surface-2: #1e2742;
+  /* Hairline borders between dark surfaces. */
+  --color-edge: #2a3352;
+  /* Primary text on surfaces (headings etc.) — flips with the theme. */
+  --color-ink: #f8fafc;
+
+  /* Uniform border radius for all buttons and input controls. */
+  --radius-control: 12px;
+}
+
+/*
+ * Light theme — toggled via data-theme="light" on <html> (ThemeService).
+ * Surfaces flip to warm off-white; the slate text scale is inverted so the
+ * existing text utilities stay readable dark-on-light without class churn.
+ */
+[data-theme='light'] {
+  --color-canvas: #faf9f7;
+  --color-surface: #ffffff;
+  --color-surface-2: #f1f0ec;
+  --color-edge: #e5e3dd;
+  --color-ink: #0f172a;
+
+  /* Inverted slate scale: slate-100 (brightest on dark) becomes darkest ink on light. */
+  --color-slate-100: #0f172a;
+  --color-slate-200: #1e293b;
+  --color-slate-300: #334155;
+  --color-slate-400: #475569;
+  --color-slate-500: #64748b;
+
+  /* Accent text tuned for light surfaces (chips, banners, badges). */
+  --color-brand-300: #5b21b6;
+  --color-red-300: #dc2626;
+  --color-red-400: #b91c1c;
+  --color-emerald-300: #047857;
+  --color-amber-300: #b45309;
 }
 
 html,
@@ -19,7 +64,13 @@ body {
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-canvas text-slate-100 antialiased;
+}
+
+/* Accessible, consistent keyboard focus across the whole app. */
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-brand-400);
+  outline-offset: 2px;
 }
 
 /* 3D flip-card mechanics for the study player */
