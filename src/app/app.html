@@ -14,7 +14,7 @@
         @if (auth.isLoggedIn()) {
           <a
             routerLink="/review"
-            class="flex items-center gap-1.5 rounded-control px-3 py-2 text-sm font-semibold text-slate-300 transition hover:bg-surface-2 hover:text-ink sm:px-4"
+            class="flex items-center gap-1.5 rounded-control px-3 py-2.5 text-sm font-semibold text-slate-300 transition hover:bg-surface-2 hover:text-ink sm:px-4"
           >
             <svg
               viewBox="0 0 24 24"
@@ -35,7 +35,7 @@
 
           <button
             type="button"
-            class="rounded-control px-3 py-2 text-sm font-semibold text-slate-300 transition hover:bg-surface-2 hover:text-ink sm:px-4"
+            class="rounded-control px-3 py-2.5 text-sm font-semibold text-slate-300 transition hover:bg-surface-2 hover:text-ink sm:px-4"
             (click)="logout()"
           >
             Đăng xuất
@@ -43,7 +43,7 @@
         } @else {
           <a
             routerLink="/login"
-            class="rounded-control px-3 py-2 text-sm font-semibold text-slate-300 transition hover:bg-surface-2 hover:text-ink sm:px-4"
+            class="rounded-control px-3 py-2.5 text-sm font-semibold text-slate-300 transition hover:bg-surface-2 hover:text-ink sm:px-4"
           >
             Đăng nhập
           </a>

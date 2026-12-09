@@ -61,6 +61,8 @@
 html,
 body {
   height: 100%;
+  /* Safety net for stray long content; clip keeps position:sticky working. */
+  overflow-x: clip;
 }
 
 body {
