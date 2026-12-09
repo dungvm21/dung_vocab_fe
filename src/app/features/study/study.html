@@ -33,16 +33,16 @@
   } @else {
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold">{{ deck()?.title }}</h1>
+        <h1 class="break-words text-xl font-bold sm:text-2xl">{{ deck()?.title }}</h1>
         <p class="text-sm text-slate-400">
           {{ tab() === 'flip' ? 'Bấm vào thẻ hoặc nhấn phím cách để lật.' : 'Chọn thuật ngữ đúng cho mỗi định nghĩa.' }}
         </p>
       </div>
-      <div class="inline-flex rounded-lg border border-edge bg-surface p-1">
+      <div class="flex w-full rounded-lg border border-edge bg-surface p-1 sm:inline-flex sm:w-auto">
         <button
           type="button"
           (click)="setTab('flip')"
-          class="rounded-md px-4 py-2 text-sm font-semibold transition"
+          class="flex-1 rounded-md px-3 py-2.5 text-center text-sm font-semibold transition sm:flex-none sm:px-4"
           [class]="tab() === 'flip' ? 'bg-brand-600 text-white' : 'text-slate-300 hover:text-ink'"
         >
           Lật thẻ
@@ -50,7 +50,7 @@
         <button
           type="button"
           (click)="setTab('quiz')"
-          class="rounded-md px-4 py-2 text-sm font-semibold transition"
+          class="flex-1 rounded-md px-3 py-2.5 text-center text-sm font-semibold transition sm:flex-none sm:px-4"
           [class]="tab() === 'quiz' ? 'bg-brand-600 text-white' : 'text-slate-300 hover:text-ink'"
         >
           Trắc nghiệm
@@ -83,7 +83,7 @@
         <div class="flip-scene mt-6" (click)="flip()">
           <button
             type="button"
-            class="flip-card relative block h-80 w-full cursor-pointer rounded-3xl border border-edge text-left shadow-sm"
+            class="flip-card relative block h-72 w-full sm:h-80 cursor-pointer rounded-3xl border border-edge text-left shadow-sm"
             [class.is-flipped]="flipped()"
             [attr.aria-label]="flipped() ? 'Hiện thuật ngữ' : 'Hiện định nghĩa'"
           >

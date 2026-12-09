@@ -1,7 +1,7 @@
 <div class="mx-auto w-full max-w-6xl px-4 py-10">
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div>
-      <h1 class="text-3xl font-extrabold tracking-tight text-ink">Bộ thẻ của bạn</h1>
+      <h1 class="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Bộ thẻ của bạn</h1>
       <p class="mt-1.5 text-sm leading-relaxed text-slate-400">
         Học các bộ thẻ của bạn hoặc khám phá bộ công khai.
       </p>
@@ -34,11 +34,11 @@
   }
 
   <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
-    <div class="inline-flex rounded-control border border-edge bg-surface p-1 shadow-sm">
+    <div class="flex w-full rounded-control border border-edge bg-surface p-1 shadow-sm sm:inline-flex sm:w-auto">
       <button
         type="button"
         (click)="setTab('mine')"
-        class="rounded-lg px-4 py-2 text-sm font-semibold transition"
+        class="flex-1 rounded-lg px-3 py-2.5 text-center text-sm font-semibold transition sm:flex-none sm:px-4"
         [class]="
           tab() === 'mine' ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-300 hover:text-ink'
         "
@@ -48,7 +48,7 @@
       <button
         type="button"
         (click)="setTab('public')"
-        class="rounded-lg px-4 py-2 text-sm font-semibold transition"
+        class="flex-1 rounded-lg px-3 py-2.5 text-center text-sm font-semibold transition sm:flex-none sm:px-4"
         [class]="
           tab() === 'public'
             ? 'bg-brand-600 text-white shadow-sm'
@@ -61,7 +61,7 @@
         <button
           type="button"
           (click)="setTab('favorites')"
-          class="rounded-lg px-4 py-2 text-sm font-semibold transition"
+          class="flex-1 rounded-lg px-3 py-2.5 text-center text-sm font-semibold transition sm:flex-none sm:px-4"
           [class]="
             tab() === 'favorites'
               ? 'bg-brand-600 text-white shadow-sm'
@@ -193,10 +193,10 @@
             </div>
           </div>
 
-          <h2 class="mt-3 line-clamp-2 text-lg font-bold leading-snug text-ink">
+          <h2 class="mt-3 line-clamp-2 break-words text-lg font-bold leading-snug text-ink">
             {{ deck.title }}
           </h2>
-          <p class="mt-1.5 line-clamp-2 flex-1 text-sm leading-relaxed text-slate-400">
+          <p class="mt-1.5 line-clamp-2 flex-1 break-words text-sm leading-relaxed text-slate-400">
             {{ deck.description || 'Chưa có mô tả.' }}
           </p>
           <p class="mt-3 text-xs font-medium text-slate-500">
@@ -213,13 +213,13 @@
           >
             <a
               [routerLink]="['/decks', deck.id, 'study']"
-              class="flex-1 rounded-control bg-brand-600 px-4 py-2 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-brand-500 active:scale-[0.98]"
+              class="flex-1 rounded-control bg-brand-600 px-4 py-2.5 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-brand-500 active:scale-[0.98]"
             >
               Học
             </a>
             <a
               [routerLink]="['/decks', deck.id]"
-              class="rounded-control border border-edge bg-transparent px-4 py-2 text-center text-sm font-semibold text-slate-200 transition hover:bg-surface-2 active:scale-[0.98]"
+              class="rounded-control border border-edge bg-transparent px-4 py-2.5 text-center text-sm font-semibold text-slate-200 transition hover:bg-surface-2 active:scale-[0.98]"
             >
               Thẻ
             </a>
@@ -228,7 +228,7 @@
                 type="button"
                 (click)="forkDeck(deck)"
                 [disabled]="forkingIds().has(deck.id)"
-                class="flex items-center gap-1.5 rounded-control border border-edge bg-transparent px-3 py-2 text-sm font-semibold text-slate-200 transition hover:bg-surface-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                class="flex items-center gap-1.5 rounded-control border border-edge bg-transparent px-3 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-surface-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                 [attr.aria-label]="'Lưu bản sao của ' + deck.title"
               >
                 <svg
