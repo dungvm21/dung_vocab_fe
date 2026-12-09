@@ -77,6 +77,12 @@ export class DeckDetail implements OnInit {
     () => this.deck()?.creatorId === this.auth.currentUser()?.id,
   );
 
+  /** Fork = save a private copy — offered to any logged-in non-owner viewer. */
+  protected readonly canFork = computed(
+    () => this.auth.isLoggedIn() && !this.isOwner(),
+  );
+  protected readonly forking = signal(false);
+
   protected readonly togglingFavorite = signal(false);
 
   protected readonly isEmpty = computed(
@@ -216,6 +222,32 @@ export class DeckDetail implements OnInit {
       },
       error: (err: ApiError) => {
         this.togglingFavorite.set(false);
+        if (err.status === 404) {
+          this.notFound.set(true);
+        } else {
+          this.pushNotice(err.message, 'danger');
+        }
+      },
+    });
+  }
+
+  /**
+   * Fork = save a private, editable copy of this deck (all cards copied).
+   * Success lands on the new deck page, which is fully owner-editable.
+   * A 404 means the deck was deleted/unpublished while viewing.
+   */
+  protected forkDeck(): void {
+    const current = this.deck();
+    if (!current || this.forking()) return;
+
+    this.forking.set(true);
+    this.deckService.forkDeck(current.id).subscribe({
+      next: (copy) => {
+        this.forking.set(false);
+        void this.router.navigate(['/decks', copy.id]);
+      },
+      error: (err: ApiError) => {
+        this.forking.set(false);
         if (err.status === 404) {
           this.notFound.set(true);
         } else {

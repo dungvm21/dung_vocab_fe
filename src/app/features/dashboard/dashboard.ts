@@ -64,6 +64,13 @@ export class Dashboard {
   protected readonly editingDeck = signal<Deck | null>(null);
   protected readonly modalOpen = signal(false);
 
+  /** Decks with a fork request in flight — the button is disabled for them. */
+  protected readonly forkingIds = signal<Set<number>>(new Set());
+
+  /** Fork = save a private copy — offered to logged-in users on non-owned decks. */
+  protected readonly canFork = (deck: Deck): boolean =>
+    this.auth.isLoggedIn() && !this.isOwner(deck);
+
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly isOwner = (deck: Deck): boolean =>
@@ -110,6 +117,41 @@ export class Dashboard {
   protected openEdit(deck: Deck): void {
     this.editingDeck.set(deck);
     this.modalOpen.set(true);
+  }
+
+  /**
+   * Fork = save a private, editable copy (all cards copied, source untouched).
+   * The copy is unshifted into "my decks" and opened — it is fully
+   * owner-editable from that moment. A 404 drops the vanished source deck.
+   */
+  protected forkDeck(deck: Deck): void {
+    if (this.forkingIds().has(deck.id)) return;
+
+    this.forkingIds.update((ids) => new Set(ids).add(deck.id));
+    this.deckService.forkDeck(deck.id).subscribe({
+      next: (copy) => {
+        this.forkingIds.update((ids) => {
+          const next = new Set(ids);
+          next.delete(deck.id);
+          return next;
+        });
+        this.myDecks.update((decks) => [copy, ...decks]);
+        void this.router.navigate(['/decks', copy.id]);
+      },
+      error: (err: ApiError) => {
+        this.forkingIds.update((ids) => {
+          const next = new Set(ids);
+          next.delete(deck.id);
+          return next;
+        });
+        if (err.status === 404) {
+          this.removeDeckEverywhere(deck.id);
+          this.error.set('Bộ thẻ không còn tồn tại hoặc đã bị xoá.');
+        } else {
+          this.error.set(err.message);
+        }
+      },
+    });
   }
 
   protected saveModal(payload: DeckRequest): void {
