@@ -4,7 +4,13 @@ import { Observable, throwError } from 'rxjs';
 import { tap } from 'rxjs/operators';
 
 import { environment } from '../../../environments/environment';
-import { AuthRequest, AuthResponse, RegisterRequest, TokenRefreshRequest } from '../models/auth.model';
+import {
+  AuthRequest,
+  AuthResponse,
+  GoogleLoginRequest,
+  RegisterRequest,
+  TokenRefreshRequest,
+} from '../models/auth.model';
 import { User } from '../models/user.model';
 
 const TOKEN_KEY = 'quizlet_fe.token';
@@ -36,6 +42,17 @@ export class AuthService {
   register(payload: RegisterRequest): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>(`${this.baseUrl}/register`, payload)
+      .pipe(tap((response) => this.storeSession(response)));
+  }
+
+  /**
+   * Exchanges a Google ID token (verified server-side) for the same token
+   * pair as login — session storage, refresh and logout all behave identically.
+   * Auto-creates the account on first login (passwordless Google user).
+   */
+  loginWithGoogle(idToken: string): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>(`${this.baseUrl}/google`, { idToken } satisfies GoogleLoginRequest)
       .pipe(tap((response) => this.storeSession(response)));
   }
 

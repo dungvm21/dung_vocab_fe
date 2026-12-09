@@ -90,7 +90,12 @@
       "Bash(find \"/Users/vomanh.dung/Documents/Coding/quizlet_fake project\" -flags +dataless -print0 2>/dev/null | xargs -0 -n 50 cat 2>/dev/null; echo \"CAT DONE EXIT:$?\"; find \"/Users/vomanh.dung/Documents/Coding/quizlet_fake project\" -flags +dataless 2>/dev/null | wc -l)",
       "Bash(cd \"/Users/vomanh.dung/dev/quizlet_fake project/quizlet_fe\" && npx ng test 2>&1 | tail -30)",
       "Bash(cd \"/Users/vomanh.dung/dev/quizlet_fake project/quizlet_fe\" && npx ng build 2>&1 | tail -8)",
-      "Bash(cd \"/Users/vomanh.dung/dev/quizlet_fake project/quizlet_fe\" && npx ng test 2>&1 | tail -5)"
+      "Bash(cd \"/Users/vomanh.dung/dev/quizlet_fake project/quizlet_fe\" && npx ng test 2>&1 | tail -5)",
+      "Bash(cd \"/Users/vomanh.dung/dev/quizlet_fake project/quizlet_fe\" && npx ng test 2>&1 | tail -5 && npx ng build 2>&1 | tail -3)",
+      "Bash(cd \"/Users/vomanh.dung/dev/quizlet_fake project/quizlet_fe\" && npx tsc --noEmit -p tsconfig.app.json 2>&1 | head -30)",
+      "Bash(cd \"/Users/vomanh.dung/dev/quizlet_fake project/quizlet_fe\" && cat angular.json | python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(json.dumps\\(d['projects'][list\\(d['projects']\\)[0]]['architect']['serve'], indent=1\\)\\)\" 2>/dev/null | head -40; lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | grep -iE 'node|ng serve' | head -5)",
+      "Bash(ls /Users/vomanh.dung/IdeaProjects/quizlet_fake 2>/dev/null && grep -rn \"google\" /Users/vomanh.dung/IdeaProjects/quizlet_fake/src/main/resources/application*.yml 2>/dev/null; grep -rli \"GOOGLE_CLIENT_ID\" /Users/vomanh.dung/IdeaProjects/quizlet_fake/src/main 2>/dev/null | head -5)",
+      "Bash(ps eww 21930 2>/dev/null | tr ' ' '\\\\n' | grep -i \"GOOGLE_CLIENT_ID\" | head -3; echo \"exit: $?\")"
     ]
   }
 }

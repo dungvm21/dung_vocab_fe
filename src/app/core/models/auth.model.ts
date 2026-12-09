@@ -25,6 +25,11 @@ export interface AuthResponse {
   role: string;
 }
 
+/** Payload for POST /api/auth/google — a Google ID token (JWT) from GIS. */
+export interface GoogleLoginRequest {
+  idToken: string;
+}
+
 /** Payload for POST /api/auth/refresh and POST /api/auth/logout. */
 export interface TokenRefreshRequest {
   refreshToken: string;
