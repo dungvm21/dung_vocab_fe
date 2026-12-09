@@ -89,6 +89,34 @@ export class DeckDetail implements OnInit {
 
   protected readonly togglingFavorite = signal(false);
 
+  /**
+   * Active-recall mask: hides all definitions until individually revealed.
+   * Toggling the mask off/on resets per-card reveals for predictable state.
+   */
+  protected readonly definitionsHidden = signal(false);
+  protected readonly revealedIds = signal<Set<number>>(new Set());
+
+  protected toggleDefinitions(): void {
+    this.definitionsHidden.update((v) => !v);
+    this.revealedIds.set(new Set());
+  }
+
+  protected isDefinitionMasked(cardId: number): boolean {
+    return this.definitionsHidden() && !this.revealedIds().has(cardId);
+  }
+
+  protected toggleReveal(cardId: number): void {
+    this.revealedIds.update((ids) => {
+      const next = new Set(ids);
+      if (next.has(cardId)) {
+        next.delete(cardId);
+      } else {
+        next.add(cardId);
+      }
+      return next;
+    });
+  }
+
   protected readonly isEmpty = computed(
     () => !this.loading() && this.error() === null && this.cards().length === 0,
   );
