@@ -1,0 +1,94 @@
+<div #root class="relative">
+  <button
+    type="button"
+    (click)="toggle($event)"
+    [attr.aria-expanded]="open()"
+    aria-haspopup="menu"
+    class="flex items-center gap-2 rounded-control border py-1 pl-1 pr-3 text-sm font-medium text-slate-300 transition sm:flex"
+    [class.border-edge]="!open()"
+    [class.bg-surface-2]="!open()"
+    [class.border-brand-500/40]="open()"
+    [class.bg-brand-500/10]="open()"
+  >
+    <span
+      class="grid size-6 place-items-center rounded-control bg-brand-500/20 text-xs font-bold text-brand-300"
+    >
+      {{ (auth.currentUser()?.username ?? '?').charAt(0) | uppercase }}
+    </span>
+    {{ auth.currentUser()?.username }}
+  </button>
+
+  @if (open()) {
+    <div
+      role="menu"
+      class="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-edge bg-surface p-2 shadow-2xl shadow-black/40"
+    >
+      <div class="px-3 pb-1 pt-2">
+        <p class="truncate text-sm font-bold text-ink">{{ auth.currentUser()?.username }}</p>
+        <p class="truncate text-xs text-slate-400">{{ auth.currentUser()?.email }}</p>
+      </div>
+
+      <div class="my-1.5 h-px bg-edge"></div>
+
+      <!-- Appearance / Giao diện — add more settings sections below this block. -->
+      <p class="px-3 pb-1.5 pt-1 text-xs font-bold uppercase tracking-wide text-slate-500">
+        Giao diện
+      </p>
+      <div class="flex gap-1 px-1.5 pb-1">
+        <button
+          type="button"
+          role="menuitemradio"
+          [attr.aria-checked]="theme.theme() === 'light'"
+          (click)="theme.theme.set('light')"
+          class="flex flex-1 items-center justify-center gap-1.5 rounded-control px-3 py-2 text-sm font-semibold transition"
+          [class]="
+            theme.theme() === 'light'
+              ? 'bg-brand-600 text-white shadow-sm'
+              : 'text-slate-300 hover:bg-surface-2 hover:text-ink'
+          "
+        >
+          <svg
+            viewBox="0 0 24 24"
+            class="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+            />
+          </svg>
+          Sáng
+        </button>
+        <button
+          type="button"
+          role="menuitemradio"
+          [attr.aria-checked]="theme.theme() === 'dark'"
+          (click)="theme.theme.set('dark')"
+          class="flex flex-1 items-center justify-center gap-1.5 rounded-control px-3 py-2 text-sm font-semibold transition"
+          [class]="
+            theme.theme() === 'dark'
+              ? 'bg-brand-600 text-white shadow-sm'
+              : 'text-slate-300 hover:bg-surface-2 hover:text-ink'
+          "
+        >
+          <svg
+            viewBox="0 0 24 24"
+            class="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          Tối
+        </button>
+      </div>
+    </div>
+  }
+</div>

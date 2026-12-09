@@ -1,21 +1,21 @@
 @if (open()) {
   <div
-    class="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4 backdrop-blur-sm"
+    class="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm"
     (click)="close()"
   >
     <div
-      class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl"
+      class="w-full max-w-lg rounded-2xl border border-edge bg-surface p-6 shadow-2xl"
       (click)="$event.stopPropagation()"
       role="dialog"
       aria-modal="true"
     >
-      <h2 class="text-xl font-bold">
+      <h2 class="text-xl font-bold text-ink">
         {{ deck() ? 'Sửa bộ thẻ' : 'Tạo bộ thẻ mới' }}
       </h2>
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="mt-5 space-y-4" novalidate>
         <div>
-          <label for="deck-title" class="mb-1.5 block text-sm font-semibold text-slate-700">
+          <label for="deck-title" class="mb-1.5 block text-sm font-semibold text-slate-200">
             Tiêu đề <span class="text-red-500">*</span>
           </label>
           <input
@@ -23,16 +23,16 @@
             type="text"
             formControlName="title"
             placeholder="VD: Điền gì cũng được"
-            class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
-            [class.border-red-400]="form.controls.title.invalid && form.controls.title.touched"
+            class="w-full rounded-control border border-edge bg-canvas px-4 py-2.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
+            [class.border-red-500/60]="form.controls.title.invalid && form.controls.title.touched"
           />
           @if (form.controls.title.invalid && form.controls.title.touched) {
-            <p class="mt-1 text-xs text-red-600">Vui lòng nhập tiêu đề (tối đa 150 ký tự).</p>
+            <p class="mt-1 text-xs text-red-400">Vui lòng nhập tiêu đề (tối đa 150 ký tự).</p>
           }
         </div>
 
         <div>
-          <label for="deck-description" class="mb-1.5 block text-sm font-semibold text-slate-700">
+          <label for="deck-description" class="mb-1.5 block text-sm font-semibold text-slate-200">
             Mô tả
           </label>
           <textarea
@@ -40,18 +40,18 @@
             formControlName="description"
             rows="3"
             placeholder="Bộ thẻ này về chủ đề gì?"
-            class="w-full resize-none rounded-lg border border-slate-300 px-4 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
+            class="w-full resize-none rounded-control border border-edge bg-canvas px-4 py-2.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
           ></textarea>
         </div>
 
         <div>
-          <label for="deck-category" class="mb-1.5 block text-sm font-semibold text-slate-700">
+          <label for="deck-category" class="mb-1.5 block text-sm font-semibold text-slate-200">
             Danh mục
           </label>
           <select
             id="deck-category"
             formControlName="category"
-            class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
+            class="w-full rounded-control border border-edge bg-canvas px-4 py-2.5 text-sm text-slate-100 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
           >
             @for (category of categories; track category) {
               <option [value]="category">{{ category }}</option>
@@ -59,10 +59,10 @@
           </select>
         </div>
 
-        <label class="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 px-4 py-3">
+        <label class="flex cursor-pointer items-center justify-between rounded-control border border-edge px-4 py-3">
           <span>
-            <span class="block text-sm font-semibold text-slate-700">Bộ thẻ công khai</span>
-            <span class="block text-xs text-slate-500">Ai cũng có thể tìm thấy và học bộ thẻ này.</span>
+            <span class="block text-sm font-semibold text-slate-200">Bộ thẻ công khai</span>
+            <span class="block text-xs text-slate-400">Ai cũng có thể tìm thấy và học bộ thẻ này.</span>
           </span>
           <input type="checkbox" formControlName="isPublic" class="size-5 accent-brand-600" />
         </label>
@@ -71,13 +71,13 @@
           <button
             type="button"
             (click)="close()"
-            class="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
+            class="rounded-control px-4 py-2.5 text-sm font-semibold text-slate-300 transition hover:bg-surface-2"
           >
             Hủy
           </button>
           <button
             type="submit"
-            class="rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
+            class="rounded-control bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-500 active:scale-[0.98]"
           >
             {{ deck() ? 'Lưu thay đổi' : 'Tạo bộ thẻ' }}
           </button>
