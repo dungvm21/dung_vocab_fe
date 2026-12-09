@@ -10,6 +10,7 @@ import { CardService } from '../../core/services/card.service';
 import { DeckService } from '../../core/services/deck.service';
 import { ReviewService } from '../../core/services/review.service';
 import { ApiError } from '../../core/interceptors/auth.interceptor';
+import { PronunciationService } from '../../core/services/pronunciation.service';
 import { ConfirmModal } from '../dashboard/confirm-modal';
 import { DeckFormModal } from '../dashboard/deck-form-modal';
 
@@ -31,6 +32,7 @@ export class DeckDetail implements OnInit {
   private readonly cardService = inject(CardService);
   private readonly reviewService = inject(ReviewService);
   protected readonly auth = inject(AuthService);
+  protected readonly pron = inject(PronunciationService);
   private readonly router = inject(Router);
 
   /** Route param, bound via withComponentInputBinding. */
@@ -70,6 +72,8 @@ export class DeckDetail implements OnInit {
     inject(DestroyRef).onDestroy(() => {
       for (const timer of this.noticeTimers.values()) clearTimeout(timer);
       this.noticeTimers.clear();
+      // Kill any in-flight utterance so audio doesn't outlive the page.
+      this.pron.stop();
     });
   }
 
