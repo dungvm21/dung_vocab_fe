@@ -8,10 +8,46 @@ export interface SpeakingState {
   accent: Accent;
 }
 
+/* ---------------------------------------------------------------------------
+ * Minimal typings for SpeechRecognition (standard + webkit-prefixed form).
+ * Not all TS lib targets include them, so declare the subset we use.
+ * ------------------------------------------------------------------------- */
+export interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  start(): void;
+  stop(): void;
+  abort(): void;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: unknown) => void) | null;
+  onend: (() => void) | null;
+}
+
+export interface SpeechRecognitionEventLike {
+  results: {
+    readonly length: number;
+    [index: number]: {
+      readonly length: number;
+      isFinal: boolean;
+      [index: number]: { transcript: string; confidence: number };
+    };
+  };
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+declare global {
+  interface Window {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  }
+}
+
 /**
- * Native text-to-speech via the Web Speech API — no external dependency.
- * Exposes reactive state so buttons can show playback feedback and disable
- * gracefully when the browser has no English voice.
+ * Native text-to-speech (+ optional speech recognition) via the Web Speech
+ * API — no external dependency. Exposes reactive state so buttons can show
+ * playback feedback and degrade gracefully on unsupported browsers.
  */
 @Injectable({ providedIn: 'root' })
 export class PronunciationService {
@@ -20,8 +56,20 @@ export class PronunciationService {
     typeof window !== 'undefined' && 'speechSynthesis' in window,
   );
 
+  /** False when SpeechRecognition / webkitSpeechRecognition is unavailable. */
+  readonly recognitionSupported = signal(
+    typeof window !== 'undefined' &&
+      !!(window.SpeechRecognition ?? window.webkitSpeechRecognition),
+  );
+
   /** Term + accent currently spoken (set immediately, cleared on end/error). */
   readonly speaking = signal<SpeakingState | null>(null);
+
+  /** Global accent choice — per-card US/UK clicks and the toolbar update it. */
+  readonly accent = signal<Accent>('US');
+
+  /** Playback rate applied to every utterance (0.75x slow, 1x normal). */
+  readonly rate = signal<0.75 | 1>(1);
 
   private readonly voices = signal<SpeechSynthesisVoice[]>([]);
 
@@ -47,17 +95,22 @@ export class PronunciationService {
   }
 
   /**
-   * Speaks `text` with the requested accent. Cancels any current utterance
-   * first so rapid clicks across cards never queue up. Speaking state is set
-   * optimistically and cleared by onend/onerror (or stop()).
+   * Speaks `text` with the requested accent at the current global rate.
+   * Cancels any current utterance first so rapid clicks across cards never
+   * queue up. `onend` fires after utterance end AND error — callers chaining
+   * sequences must guard stale callbacks themselves (session token).
    */
-  speak(text: string, accent: Accent): void {
-    if (!this.supported()) return;
+  speak(text: string, accent: Accent, onend?: () => void): void {
+    if (!this.supported()) {
+      onend?.();
+      return;
+    }
     const synth = window.speechSynthesis;
     synth.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = accent === 'US' ? 'en-US' : 'en-GB';
+    utterance.rate = this.rate();
     const voice = this.pickVoice(accent);
     if (voice) utterance.voice = voice;
 
@@ -66,6 +119,7 @@ export class PronunciationService {
       if (current?.text === text && current?.accent === accent) {
         this.speaking.set(null);
       }
+      onend?.();
     };
     utterance.onend = done;
     utterance.onerror = done;
@@ -79,6 +133,13 @@ export class PronunciationService {
     if (!this.supported()) return;
     window.speechSynthesis.cancel();
     this.speaking.set(null);
+  }
+
+  /** Factory for a recognition instance in the given language, or null. */
+  createRecognition(lang: string): SpeechRecognitionLike | null {
+    if (!this.recognitionSupported()) return null;
+    const Ctor = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+    return Ctor ? new Ctor() : null;
   }
 
   /**
