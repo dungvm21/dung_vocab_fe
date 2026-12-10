@@ -1,15 +1,51 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { Card } from '../../core/models/card.model';
 import { Deck } from '../../core/models/deck.model';
-import { DeckProgress, QuizQuestion, StudyAnswerResponse } from '../../core/models/study.model';
+import { DeckProgress, StudyAnswerResponse } from '../../core/models/study.model';
 import { CardService } from '../../core/services/card.service';
 import { DeckService } from '../../core/services/deck.service';
+import { PronunciationService } from '../../core/services/pronunciation.service';
 import { StudyService } from '../../core/services/study.service';
 
 type StudyTab = 'flip' | 'quiz';
+
+/** Quiz direction chosen in the toolbar (MIXED randomizes per question). */
+type QuizDirection = 'DEF_TO_TERM' | 'TERM_TO_DEF' | 'MIXED' | 'AUDIO_TO_TERM';
+
+/** Direction a concrete question was generated with (MIXED already resolved). */
+type QuestionDirection = Exclude<QuizDirection, 'MIXED'>;
+
+interface QuizOptionView {
+  cardId: number;
+  /** Term or definition, depending on direction. */
+  text: string;
+}
+
+/** Client-generated multiple-choice question; answers still submit to the API. */
+interface QuizQuestionView {
+  cardId: number;
+  direction: QuestionDirection;
+  /** Prompt text (definition for DEF→TERM, term otherwise). Hidden while an audio question is unanswered. */
+  prompt: string;
+  /** The answer term — used to reveal audio questions after answering. */
+  term: string;
+  options: QuizOptionView[];
+}
+
+const QUIZ_SIZE = 10;
+const MAX_OPTIONS = 4;
 
 @Component({
   selector: 'app-study',
@@ -23,6 +59,7 @@ export class Study implements OnInit {
   private readonly cardService = inject(CardService);
   private readonly studyService = inject(StudyService);
   private readonly router = inject(Router);
+  protected readonly pron = inject(PronunciationService);
 
   /** Route param, bound via withComponentInputBinding. */
   readonly deckId = input.required<number>();
@@ -40,8 +77,8 @@ export class Study implements OnInit {
   protected readonly shuffled = signal(false);
 
   // ── Quiz mode state ────────────────────────────────────────────────
-  protected readonly quizLoading = signal(false);
-  protected readonly questions = signal<QuizQuestion[]>([]);
+  protected readonly quizDirection = signal<QuizDirection>('DEF_TO_TERM');
+  protected readonly questions = signal<QuizQuestionView[]>([]);
   protected readonly quizIndex = signal(0);
   protected readonly selectedOptionId = signal<number | null>(null);
   protected readonly lastAnswer = signal<StudyAnswerResponse | null>(null);
@@ -56,6 +93,32 @@ export class Study implements OnInit {
 
   protected readonly currentQuestion = computed(() => this.questions()[this.quizIndex()] ?? null);
   protected readonly answered = computed(() => this.lastAnswer() !== null);
+
+  /** Hint line under the title, follows the selected quiz direction. */
+  protected readonly quizSubtitle = computed(() => {
+    switch (this.quizDirection()) {
+      case 'TERM_TO_DEF':
+        return 'Chọn định nghĩa đúng cho mỗi thuật ngữ.';
+      case 'MIXED':
+        return 'Trộn hai chiều: định nghĩa ↔ thuật ngữ.';
+      case 'AUDIO_TO_TERM':
+        return 'Nghe từ được đọc rồi chọn thuật ngữ đúng.';
+      default:
+        return 'Chọn thuật ngữ đúng cho mỗi định nghĩa.';
+    }
+  });
+
+  constructor() {
+    // Don't let quiz audio leak into other views after leaving study mode.
+    inject(DestroyRef).onDestroy(() => this.pron.stop());
+
+    // Auto-play the term when an audio question (Nghe → Chọn từ) appears.
+    effect(() => {
+      const question = this.currentQuestion();
+      if (!question || question.direction !== 'AUDIO_TO_TERM' || this.answered()) return;
+      this.pron.speak(question.term, this.pron.accent());
+    });
+  }
 
   ngOnInit(): void {
     this.load();
@@ -110,13 +173,8 @@ export class Study implements OnInit {
 
   protected toggleShuffle(): void {
     this.shuffled.update((value) => !value);
-    const cards = [...this.cards()];
     if (this.shuffled()) {
-      for (let i = cards.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [cards[i], cards[j]] = [cards[j], cards[i]];
-      }
-      this.cards.set(cards);
+      this.cards.update((cards) => this.shuffle(cards));
     }
     this.index.set(0);
     this.flipped.set(false);
@@ -124,22 +182,97 @@ export class Study implements OnInit {
 
   // ── Quiz mode ──────────────────────────────────────────────────────
 
+  /**
+   * Switches question direction and regenerates the session. Answers already
+   * submitted stay persisted server-side; deck mastery progress is untouched.
+   */
+  protected setQuizDirection(direction: QuizDirection): void {
+    if (this.quizDirection() === direction) return;
+    this.quizDirection.set(direction);
+    this.startQuiz();
+  }
+
+  /** Re-plays the term of the current audio question. */
+  protected replayAudio(): void {
+    const question = this.currentQuestion();
+    if (question) this.pron.speak(question.term, this.pron.accent());
+  }
+
+  /**
+   * Generates questions client-side from the loaded cards (the backend quiz
+   * endpoint only supports Definition→Term). The submit flow is unchanged —
+   * `submitAnswer` only needs cardId/selectedCardId, so mastery scoring works
+   * identically for every direction.
+   */
   protected startQuiz(): void {
-    this.quizLoading.set(true);
     this.error.set(null);
-    this.questions.set([]);
     this.quizIndex.set(0);
     this.selectedOptionId.set(null);
     this.lastAnswer.set(null);
     this.quizFinished.set(false);
+    this.questions.set(this.buildQuiz());
+  }
 
-    this.studyService
-      .getQuiz(this.deckId(), 10)
-      .pipe(finalize(() => this.quizLoading.set(false)))
-      .subscribe({
-        next: (questions) => this.questions.set(questions),
-        error: (err: Error) => this.error.set(err.message),
-      });
+  private buildQuiz(): QuizQuestionView[] {
+    const picked = this.shuffle(this.cards()).slice(0, QUIZ_SIZE);
+    return picked.map((card) => {
+      const chosen = this.quizDirection();
+      const direction: QuestionDirection =
+        chosen === 'MIXED'
+          ? Math.random() < 0.5
+            ? 'DEF_TO_TERM'
+            : 'TERM_TO_DEF'
+          : chosen;
+
+      if (direction === 'TERM_TO_DEF') {
+        return {
+          cardId: card.id,
+          direction,
+          prompt: card.term,
+          term: card.term,
+          options: this.buildOptions(card, (c) => c.definition),
+        };
+      }
+
+      return {
+        cardId: card.id,
+        direction,
+        prompt: card.definition || card.hint || card.term,
+        term: card.term,
+        options: this.buildOptions(card, (c) => c.term),
+      };
+    });
+  }
+
+  /**
+   * Answer option plus distractors drawn from other cards. Distractors dedupe
+   * by normalized text, so duplicate terms/definitions in a deck never produce
+   * two identical choices. Option count shrinks on small decks.
+   */
+  private buildOptions(answer: Card, textOf: (card: Card) => string): QuizOptionView[] {
+    const targetCount = Math.min(MAX_OPTIONS, this.cards().length);
+    const answerText = textOf(answer);
+    const seen = new Set([answerText.trim().toLowerCase()]);
+    const picked: QuizOptionView[] = [{ cardId: answer.id, text: answerText }];
+
+    for (const card of this.shuffle(this.cards().filter((c) => c.id !== answer.id))) {
+      const text = textOf(card);
+      const key = text.trim().toLowerCase();
+      if (key === '' || seen.has(key)) continue;
+      seen.add(key);
+      picked.push({ cardId: card.id, text });
+      if (picked.length >= targetCount) break;
+    }
+    return this.shuffle(picked);
+  }
+
+  private shuffle<T>(items: T[]): T[] {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
   }
 
   protected selectOption(cardId: number): void {
