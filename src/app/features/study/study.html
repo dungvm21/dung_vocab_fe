@@ -35,7 +35,7 @@
       <div>
         <h1 class="break-words text-xl font-bold sm:text-2xl">{{ deck()?.title }}</h1>
         <p class="text-sm text-slate-400">
-          {{ tab() === 'flip' ? 'Bấm vào thẻ hoặc nhấn phím cách để lật.' : 'Chọn thuật ngữ đúng cho mỗi định nghĩa.' }}
+          {{ tab() === 'flip' ? 'Bấm vào thẻ hoặc nhấn phím cách để lật.' : quizSubtitle() }}
         </p>
       </div>
       <div class="flex w-full rounded-lg border border-edge bg-surface p-1 sm:inline-flex sm:w-auto">
@@ -174,8 +174,6 @@
             Học lại
           </button>
         </div>
-      } @else if (quizLoading()) {
-        <div class="mt-8 h-64 animate-pulse rounded-3xl bg-surface-2"></div>
       } @else if (questions().length === 0) {
         <div class="mt-8 rounded-2xl border-2 border-dashed border-edge p-12 text-center">
           <p class="text-lg font-semibold text-slate-200">Không có bài trắc nghiệm nào.</p>
@@ -188,6 +186,51 @@
           </button>
         </div>
       } @else {
+        <div
+          class="mt-4 grid grid-cols-2 gap-1 rounded-lg border border-edge bg-surface p-1 sm:flex"
+          role="group"
+          aria-label="Chiều câu hỏi"
+        >
+          <button
+            type="button"
+            (click)="setQuizDirection('DEF_TO_TERM')"
+            [attr.aria-pressed]="quizDirection() === 'DEF_TO_TERM'"
+            class="rounded-md px-3 py-2 text-center text-sm font-semibold transition"
+            [class]="quizDirection() === 'DEF_TO_TERM' ? 'bg-brand-600 text-white' : 'text-slate-300 hover:text-ink'"
+          >
+            Nghĩa → Từ
+          </button>
+          <button
+            type="button"
+            (click)="setQuizDirection('TERM_TO_DEF')"
+            [attr.aria-pressed]="quizDirection() === 'TERM_TO_DEF'"
+            class="rounded-md px-3 py-2 text-center text-sm font-semibold transition"
+            [class]="quizDirection() === 'TERM_TO_DEF' ? 'bg-brand-600 text-white' : 'text-slate-300 hover:text-ink'"
+          >
+            Từ → Nghĩa
+          </button>
+          <button
+            type="button"
+            (click)="setQuizDirection('MIXED')"
+            [attr.aria-pressed]="quizDirection() === 'MIXED'"
+            class="rounded-md px-3 py-2 text-center text-sm font-semibold transition"
+            [class]="quizDirection() === 'MIXED' ? 'bg-brand-600 text-white' : 'text-slate-300 hover:text-ink'"
+          >
+            Trộn 2 chiều
+          </button>
+          @if (pron.supported()) {
+            <button
+              type="button"
+              (click)="setQuizDirection('AUDIO_TO_TERM')"
+              [attr.aria-pressed]="quizDirection() === 'AUDIO_TO_TERM'"
+              class="rounded-md px-3 py-2 text-center text-sm font-semibold transition"
+              [class]="quizDirection() === 'AUDIO_TO_TERM' ? 'bg-brand-600 text-white' : 'text-slate-300 hover:text-ink'"
+            >
+              Nghe → Chọn từ
+            </button>
+          }
+        </div>
+
         @if (deckProgress(); as dp) {
           <div class="mt-6 flex items-center gap-3">
             <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
@@ -206,7 +249,40 @@
 
         @if (currentQuestion(); as question) {
           <div class="mt-4 rounded-3xl border border-edge bg-surface p-6 shadow-sm">
-            <p class="text-center text-xl font-bold text-ink">{{ question.prompt }}</p>
+            @if (question.direction === 'AUDIO_TO_TERM') {
+              <div class="flex flex-col items-center gap-3">
+                @if (answered()) {
+                  <p class="text-center text-xl font-bold text-ink">{{ question.term }}</p>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="replayAudio()"
+                    aria-label="Nghe lại thuật ngữ"
+                    class="inline-flex items-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-500"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="h-4 w-4"
+                      aria-hidden="true"
+                    >
+                      <path d="M11 5 6 9H2v6h4l5 4z" />
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                    </svg>
+                    Nghe lại
+                  </button>
+                  <p class="text-sm text-slate-400">Nghe và chọn thuật ngữ đúng</p>
+                }
+              </div>
+            } @else {
+              <p class="break-words text-center text-xl font-bold text-ink">{{ question.prompt }}</p>
+            }
 
             <div class="mt-6 grid gap-3 sm:grid-cols-2">
               @for (option of question.options; track option.cardId) {
@@ -214,7 +290,7 @@
                   type="button"
                   (click)="selectOption(option.cardId)"
                   [disabled]="answered()"
-                  class="rounded-xl border-2 px-4 py-3 text-left text-sm font-semibold transition"
+                  class="break-words rounded-xl border-2 px-4 py-3 text-left text-sm font-semibold transition"
                   [class]="
                     optionState(option.cardId) === 'correct'
                       ? 'border-emerald-500 bg-emerald-500/15 text-emerald-800'
