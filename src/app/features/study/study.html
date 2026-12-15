@@ -285,45 +285,63 @@
             }
 
             <div class="mt-6 grid gap-3 sm:grid-cols-2">
-              @for (option of question.options; track option.cardId) {
+              @for (option of question.options; track option.cardId; let i = $index) {
                 <button
                   type="button"
                   (click)="selectOption(option.cardId)"
                   [disabled]="answered()"
-                  class="break-words rounded-xl border-2 px-4 py-3 text-left text-sm font-semibold transition"
+                  class="flex items-start gap-3 rounded-xl border-2 px-4 py-3 text-left text-sm font-semibold transition"
                   [class]="
                     optionState(option.cardId) === 'correct'
-                      ? 'border-emerald-500 bg-emerald-500/15 text-emerald-800'
+                      ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
                       : optionState(option.cardId) === 'wrong'
-                        ? 'border-red-500/60 bg-red-500/10 text-red-300'
+                        ? 'border-red-500 bg-red-500/15 text-red-300'
                         : answered()
-                          ? 'border-edge bg-surface text-slate-400'
+                          ? 'border-edge bg-surface text-slate-400 opacity-70'
                           : 'border-edge bg-surface text-slate-200 hover:border-brand-400 hover:bg-brand-500/15'
                   "
                 >
-                  {{ option.text }}
+                  @if (!answered()) {
+                    <span
+                      class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-edge bg-surface-2 text-xs font-bold text-slate-400"
+                      aria-hidden="true"
+                    >{{ i + 1 }}</span>
+                  }
+                  <span class="min-w-0 flex-1 break-words">{{ option.text }}</span>
+                  @if (optionState(option.cardId) === 'correct') {
+                    <span class="shrink-0 text-base leading-6" aria-hidden="true">✓</span>
+                  } @else if (optionState(option.cardId) === 'wrong') {
+                    <span class="shrink-0 text-base leading-6" aria-hidden="true">✕</span>
+                  }
                 </button>
               }
             </div>
 
             @if (lastAnswer(); as answer) {
-              <div class="mt-5 text-center">
+              <div
+                class="mt-5 rounded-xl px-4 py-3 text-center"
+                [class]="answer.correct ? 'bg-emerald-500/10' : 'bg-red-500/10'"
+              >
                 @if (answer.correct) {
-                  <p class="text-sm font-bold text-emerald-600">
+                  <p class="text-sm font-bold text-emerald-300">
                     Chính xác! ({{ answer.consecutiveCorrect }} lần liên tiếp ·
                     {{ answer.state === 'MASTERED' ? 'đã thành thạo' : 'đang học' }})
                   </p>
                 } @else {
-                  <p class="text-sm font-bold text-red-500">
+                  <p class="text-sm font-bold text-red-300">
                     Sai — đáp án đúng: <span class="underline">{{ answer.correctTerm }}</span>
                   </p>
                 }
                 <button
                   type="button"
                   (click)="nextQuestion()"
-                  class="mt-4 rounded-lg bg-brand-600 px-8 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-500"
+                  class="mt-3 rounded-lg bg-brand-600 px-8 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-500"
                 >
                   {{ quizIndex() === questions().length - 1 ? 'Hoàn thành' : 'Câu sau →' }}
+                  <span
+                    class="ml-1 hidden rounded-md border border-white/25 bg-white/10 px-1.5 py-0.5 align-middle text-[10px] font-semibold text-white/80 sm:inline-block"
+                    aria-hidden="true"
+                  >↵ Enter</span>
                 </button>
               </div>
             } @else {
@@ -338,6 +356,10 @@
               </div>
             }
           </div>
+
+          <p class="mt-3 hidden text-center text-xs text-slate-400 sm:block">
+            Phím tắt: 1–4 chọn đáp án · Enter / Space sang câu sau
+          </p>
         }
       }
     }
