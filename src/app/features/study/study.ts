@@ -335,13 +335,55 @@ export class Study implements OnInit {
   // ── Keyboard ───────────────────────────────────────────────────────
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (this.tab() !== 'flip') return;
-    if (event.key === 'ArrowRight') this.next();
-    else if (event.key === 'ArrowLeft') this.previous();
-    else if (event.key === ' ' || event.key === 'Enter') {
-      event.preventDefault();
-      this.flip();
+    // Never hijack keys while typing in form fields, or with modifiers held.
+    if (this.isTypingTarget(event) || event.ctrlKey || event.metaKey || event.altKey) return;
+
+    if (this.tab() === 'flip') {
+      if (event.key === 'ArrowRight') this.next();
+      else if (event.key === 'ArrowLeft') this.previous();
+      else if (event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        this.flip();
+      }
+      return;
     }
+
+    this.handleQuizKey(event);
+  }
+
+  /** Quiz shortcuts: `1`–`4` selects an option, Enter/Space advances. */
+  private handleQuizKey(event: KeyboardEvent): void {
+    if (this.quizFinished()) return;
+
+    if (event.key === 'Enter' || event.key === ' ') {
+      // Focused buttons/links already handle Enter/Space natively (e.g.
+      // "Nghe lại", "Câu sau →") — stepping in here would double-trigger.
+      const el = event.target as HTMLElement | null;
+      if (el && (el.tagName === 'BUTTON' || el.tagName === 'A')) return;
+      if (!this.answered()) return;
+      event.preventDefault(); // keep Space from scrolling the page
+      this.nextQuestion();
+      return;
+    }
+
+    if (/^[1-4]$/.test(event.key)) {
+      const question = this.currentQuestion();
+      if (!question || this.answered()) return;
+      const option = question.options[Number(event.key) - 1];
+      if (option) this.selectOption(option.cardId);
+    }
+  }
+
+  /** True when the keystroke originates from editable form content. */
+  private isTypingTarget(event: KeyboardEvent): boolean {
+    const el = event.target as HTMLElement | null;
+    if (!el) return false;
+    return (
+      el.tagName === 'INPUT' ||
+      el.tagName === 'TEXTAREA' ||
+      el.tagName === 'SELECT' ||
+      el.isContentEditable
+    );
   }
 
   // ── Loading ────────────────────────────────────────────────────────
